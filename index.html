@@ -86,21 +86,29 @@
   .bar button:last-child{justify-self:end;}
   .bar h1{font-size:17px;font-weight:700;}
   #board{flex:1;min-height:0;width:100%;display:block;touch-action:none;}
-  .dock{flex:none;height:calc(env(safe-area-inset-bottom) + 92px);padding:12px 12px 0;position:relative;}
-  .tools{display:flex;gap:6px;align-items:center;height:60px;}
-  #mini{width:60px;height:60px;flex:none;background:var(--card);border-radius:6px;touch-action:none;margin-right:4px;}
-  #inks{display:flex;gap:6px;flex:1;min-width:0;}
+  .dock{flex:none;height:calc(env(safe-area-inset-bottom) + 188px);padding:8px 12px 0;}
+  .tools{display:flex;gap:16px;height:168px;}
+  #pad{width:168px;height:168px;flex:none;touch-action:none;}
+  #pad .body{fill:var(--card);stroke:var(--line);stroke-width:1;}
+  #pad .arm{fill:none;}
+  #pad .arrow{fill:none;stroke:var(--dim);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;}
+  #pad[data-dir=up] .up,#pad[data-dir=down] .down,#pad[data-dir=left] .left,#pad[data-dir=right] .right{fill:var(--ink);stroke:#fff;}
+  .keys{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;}
+  .keys .top{display:flex;justify-content:space-between;height:60px;}
+  #mini{width:60px;height:60px;flex:none;background:var(--card);border-radius:6px;touch-action:none;}
+  #inks{flex:1;min-height:0;display:grid;grid-auto-rows:1fr;gap:6px;}
   .ink{
-    flex:1;min-width:0;height:60px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;
-    font-size:16px;font-weight:600;background:var(--card);color:var(--dim);box-shadow:inset 0 0 0 1px var(--line);
+    min-width:0;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:none;
+    font-size:15px;font-weight:600;background:var(--card);color:var(--dim);box-shadow:inset 0 0 0 1px var(--line);
   }
+  .ink:active{background:#dbe7e2;}
   .ink i{width:24px;height:24px;border-radius:5px;flex:none;background:var(--c);}
   .ink svg{width:22px;height:22px;flex:none;}
   .ink[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink);}
-  #undo{width:56px;height:60px;border-radius:12px;display:grid;place-items:center;flex:none;}
+  #undo{width:60px;height:60px;border-radius:12px;display:grid;place-items:center;flex:none;margin-left:auto;}
   #undo svg{width:26px;height:26px;}
   #undo:disabled{opacity:.25;}
-  .done{display:flex;align-items:center;gap:10px;height:60px;animation:rise .35s ease-out both;}
+  .done{display:flex;align-items:center;gap:10px;height:148px;animation:rise .35s ease-out both;}
   .done div{flex:1;min-width:0;}
   .done b{display:block;font-size:22px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .done span{font-size:14px;color:var(--dim);}
@@ -109,7 +117,7 @@
   .done .next{background:var(--ink);color:#fff;}
   .tools[hidden],.done[hidden],#mini[hidden]{display:none;}
   #tip{
-    position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 100px);background:var(--ink);color:#fff;
+    position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 196px);background:var(--ink);color:#fff;
     border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;text-align:center;
   }
   @keyframes rise{from{opacity:0;transform:translateY(10px);}}
@@ -136,9 +144,18 @@
   <canvas id="board" role="img" aria-label="노노그램 판"></canvas>
   <div class="dock">
     <div class="tools" id="tools">
-      <canvas id="mini" aria-label="전체 보기"></canvas>
-      <div id="inks"></div>
-      <button id="undo" aria-label="되돌리기"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5"/><path d="M4 10h11a6 6 0 0 1 0 12h-4"/></svg></button>
+      <svg id="pad" viewBox="0 0 168 168" role="group" aria-label="방향 패드">
+        <path class="body" d="M70 1h28a14 14 0 0 1 14 14v41h41a14 14 0 0 1 14 14v28a14 14 0 0 1-14 14h-41v41a14 14 0 0 1-14 14H70a14 14 0 0 1-14-14v-41H15a14 14 0 0 1-14-14V70a14 14 0 0 1 14-14h41V15A14 14 0 0 1 70 1z"/>
+        <g><path class="arm up" d="M70 4h28a11 11 0 0 1 11 11v41H59V15A11 11 0 0 1 70 4z"/><path class="arm down" d="M59 112h50v41a11 11 0 0 1-11 11H70a11 11 0 0 1-11-11z"/><path class="arm left" d="M15 59h41v50H15A11 11 0 0 1 4 98V70a11 11 0 0 1 11-11z"/><path class="arm right" d="M112 59h41a11 11 0 0 1 11 11v28a11 11 0 0 1-11 11h-41z"/></g>
+        <path class="arrow" d="M73 34l11-11 11 11M73 134l11 11 11-11M34 73L23 84l11 11M134 73l11 11-11 11"/>
+      </svg>
+      <div class="keys">
+        <div class="top">
+          <canvas id="mini" aria-label="전체 보기"></canvas>
+          <button id="undo" aria-label="되돌리기"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5"/><path d="M4 10h11a6 6 0 0 1 0 12h-4"/></svg></button>
+        </div>
+        <div id="inks"></div>
+      </div>
     </div>
     <div class="done" id="done" hidden></div>
   </div>
@@ -154,7 +171,7 @@ const INK = '#1f364a', LINE = '#cfdfd9', LINE5 = '#86a69c', DIM = '#8ea3a5', PEN
 
 // ── 저장 ─────────────────────────────────
 // solved: 깬 퍼즐, boards: 하던 판(글자 하나가 한 칸, x는 X 표시), last: 마지막으로 하던 퍼즐
-const save = Object.assign({ solved: {}, boards: {}, last: null, tab: 'bw', tip: false }, JSON.parse(localStorage.getItem('moonun') || '{}'));
+const save = Object.assign({ solved: {}, boards: {}, last: null, tab: 'bw', tip: false, padTip: false }, JSON.parse(localStorage.getItem('moonun') || '{}'));
 const store = () => localStorage.setItem('moonun', JSON.stringify(save));
 
 // ── 퍼즐 찾기 ─────────────────────────────
@@ -280,6 +297,8 @@ let W, H, clues, inks, board, past, tool, okRow, okCol, solved;
 let view = { s: 30, ox: 0, oy: 0 }; // 칸 크기와 밀린 거리
 let box = null; // 화면에서 판이 놓인 자리
 let stroke = null, touch = null, anim = 0;
+let cursor = { x: 0, y: 0, on: false }; // 방향 패드로 옮기는 자리. 판을 손가락으로 만지면 숨는다
+let padTimer = 0;
 const fingers = new Map();
 
 function fitCanvas(c) {
@@ -308,6 +327,8 @@ function open(id) {
   cancelAnimationFrame(anim);
   stroke = touch = null;
   fingers.clear();
+  stopPad();
+  cursor = { x: 0, y: 0, on: false };
   startView();
   if (solved) showDone(); else { save.last = id; store(); showTools(); }
   paint();
@@ -324,8 +345,21 @@ function buildInks() {
     else b.setAttribute('aria-label', v > 0 ? `${v}번 색` : 'X 표시');
     b.dataset.v = v;
     b.onclick = () => { tool = v; markTool(); };
+    b.onpointerdown = e => { // 커서가 보이면 그 칸에 바로 칠하고, 누른 채 패드를 움직이면 이어서 칠한다
+      if (stroke || solved) return;
+      tool = v;
+      markTool();
+      if (!cursor.on) return;
+      b.setPointerCapture(e.pointerId);
+      $('tip').hidden = true;
+      beginPad();
+    };
+    b.onpointerup = () => { if (stroke && stroke.pad) endStroke(true); };
+    b.onpointercancel = () => { if (stroke && stroke.pad) endStroke(false); };
     return b;
   }));
+  const n = inks.length + 1;
+  $('inks').style.gridTemplateColumns = `repeat(${n < 5 ? 2 : Math.ceil(n / 2)},1fr)`;
   markTool();
 }
 const markTool = () => document.querySelectorAll('.ink').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === tool));
@@ -335,11 +369,13 @@ function showTools() {
   $('done').hidden = true;
   $('reset').style.visibility = '';
   $('undo').disabled = !past.length;
-  $('tip').hidden = true;
-  if (box.scroll && !save.tip) {
-    $('tip').textContent = '두 손가락으로 넓히고 옮길 수 있습니다. 숫자 쪽이나 왼쪽 아래 작은 그림을 끌어도 판이 움직입니다.';
-    $('tip').hidden = false;
-    save.tip = true;
+  const tip = !save.padTip ? 'padTip' : box.scroll && !save.tip ? 'tip' : '';
+  $('tip').hidden = !tip;
+  if (tip) {
+    $('tip').textContent = tip === 'padTip'
+      ? '손가락으로 바로 칠해도 되고, 방향 패드로 옮긴 뒤 버튼으로 칠해도 됩니다. 버튼을 누른 채 패드를 움직이면 이어서 칠해집니다.'
+      : '두 손가락으로 넓히고 옮길 수 있습니다. 숫자 쪽이나 아래 작은 그림을 끌어도 판이 움직입니다.';
+    save[tip] = true;
     store();
   }
 }
@@ -357,6 +393,7 @@ function showDone() {
 }
 function leave() {
   cancelAnimationFrame(anim);
+  stopPad();
   if (P && !solved && board.every(v => !v)) { delete save.boards[P.id]; store(); }
   P = null;
   $('play').hidden = true;
@@ -364,9 +401,9 @@ function leave() {
   home();
 }
 $('back').onclick = leave;
-$('reset').onclick = () => { if (board.some(v => v)) commit(board.map(() => 0)); };
+$('reset').onclick = () => { if (!stroke && board.some(v => v)) commit(board.map(() => 0)); };
 $('undo').onclick = () => {
-  if (!past.length) return;
+  if (stroke || !past.length) return;
   board = past.pop();
   after();
 };
@@ -413,7 +450,7 @@ function paint() {
   place();
   const g = fitCanvas(cv), s = view.s, { x: bx, y: by, vw, vh, gw, gh } = box;
   const X = i => Math.round((bx - view.ox + i * s) * 2) / 2, Y = j => Math.round((by - view.oy + j * s) * 2) / 2;
-  const hot = stroke && stroke.at;
+  const hot = stroke ? stroke.at : cursor.on && cursor;
   // 손가락이 있는 줄의 숫자 칸을 밝힌다
   if (hot) {
     g.fillStyle = '#ffffff';
@@ -454,10 +491,15 @@ function paint() {
     for (let j = 0; j <= H; j++) if ((j % 5 === 0 || j === H) === major) { g.moveTo(X(0), Y(j)); g.lineTo(X(W), Y(j)); }
     g.stroke();
   }
+  if (cursor.on) {
+    g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.strokeRect(X(cursor.x) + 1, Y(cursor.y) + 1, s - 2, s - 2);
+    g.strokeStyle = PENCIL; g.lineWidth = 3; g.strokeRect(X(cursor.x) + 0.5, Y(cursor.y) + 0.5, s - 1, s - 1);
+  }
   g.restore();
   drawClues(g, X, Y);
   if (stroke && stroke.n > 1) { // 끄는 동안 몇 칸인지 손가락 위에 보여 준다
-    const x = Math.max(30, Math.min(cv.clientWidth - 30, stroke.px)), y = Math.max(24, stroke.py - 58);
+    const px = stroke.pad ? X(cursor.x) + s / 2 : stroke.px, py = stroke.pad ? Y(cursor.y) + 20 : stroke.py;
+    const x = Math.max(30, Math.min(cv.clientWidth - 30, px)), y = Math.max(24, py - 58);
     g.fillStyle = PENCIL;
     g.beginPath(); g.roundRect(x - 24, y - 19, 48, 38, 12); g.fill();
     g.fillStyle = '#ffffff'; g.font = '700 22px ui-rounded, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -582,6 +624,7 @@ function after(lastCell = 0) {
   $('undo').disabled = !past.length;
   if (okRow.every(Boolean) && okCol.every(Boolean)) {
     solved = true;
+    stopPad();
     save.solved[P.id] = save.solved[P.id] || dateKey(0);
     delete save.boards[P.id];
     store();
@@ -601,6 +644,7 @@ function beginStroke(px, py) {
   const at = cellAt(px, py), was = board[at.y * W + at.x];
   // 같은 것을 다시 누르면 지우고, 칠하기로 X를 누르면 X만 지운다
   const to = was === tool || (tool > 0 && was < 0) ? 0 : tool;
+  cursor = { ...at, on: false };
   stroke = { start: at, at, base: board, was, to, axis: null, px, py, n: 1 };
   extend(px, py);
 }
@@ -621,22 +665,71 @@ function extend(px, py) { // 가로나 세로 한 줄로만 이어지고, 처음
 function endStroke(keep) {
   const s = stroke, next = board;
   stroke = null;
+  if (!s.pad) cursor = { ...s.at, on: false };
   board = s.base;
   if (keep) commit(next, s.at.y * W + s.at.x); else { judge(); paint(); }
 }
 // 넓혀 본 판에서 가장자리까지 끌면 판이 따라 움직인다
 function edgePan() {
-  if (!stroke) return;
+  if (!stroke || stroke.pad) return;
   const m = 26, near = (v, lo, hi) => v < lo + m ? -1 : v > hi - m ? 1 : 0;
   const ax = stroke.axis === 'x' ? near(stroke.px, box.x, box.x + box.vw) : 0, ay = stroke.axis === 'y' ? near(stroke.py, box.y, box.y + box.vh) : 0;
   if (box.scroll && (ax || ay)) { view.ox += ax * 4; view.oy += ay * 4; place(); extend(stroke.px, stroke.py); }
   requestAnimationFrame(edgePan);
 }
 
+// ── 방향 패드 ─────────────────────────────
+function beginPad() {
+  const at = { x: cursor.x, y: cursor.y }, was = board[at.y * W + at.x];
+  stroke = { pad: true, at, base: board, was, to: was === tool || (tool > 0 && was < 0) ? 0 : tool, n: 0 };
+  padPaint();
+  paint();
+}
+function padPaint() { // 손가락으로 끌 때와 같이, 처음 칸과 같은 상태인 칸만 바꾼다
+  const i = cursor.y * W + cursor.x;
+  stroke.at = { x: cursor.x, y: cursor.y };
+  stroke.n++;
+  if (stroke.base[i] === stroke.was) { board = board.slice(); board[i] = stroke.to; judge(); }
+}
+function moveCursor(dx, dy) {
+  if (stroke && !stroke.pad) return;
+  if (!cursor.on) cursor.on = true; // 처음 누르면 자리만 보여 준다
+  else {
+    const x = Math.max(0, Math.min(W - 1, cursor.x + dx)), y = Math.max(0, Math.min(H - 1, cursor.y + dy));
+    if (x === cursor.x && y === cursor.y) return;
+    cursor.x = x; cursor.y = y;
+    if (stroke) {
+      const way = dx ? 'x' : 'y';
+      if (stroke.way && stroke.way !== way) stroke.n = 1; // 꺾으면 꺾인 칸부터 다시 센다
+      stroke.way = way;
+      padPaint();
+    }
+  }
+  // 넓혀 본 판에서는 커서를 따라 판이 움직인다
+  const s = view.s, keep = (o, c, v) => Math.max((c + 2) * s - v, Math.min((c - 1) * s, o));
+  view.ox = keep(view.ox, cursor.x, box.vw); view.oy = keep(view.oy, cursor.y, box.vh);
+  paint();
+}
+const pad = $('pad'), WAYS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+function padTo(e) { // 누른 채 엄지를 굴려도 방향이 바뀐다
+  const r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+  const dir = Math.hypot(x, y) < 14 ? pad.dataset.dir : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
+  if (!dir || dir === pad.dataset.dir) return;
+  clearTimeout(padTimer);
+  pad.dataset.dir = dir;
+  moveCursor(...WAYS[dir]);
+  padTimer = setTimeout(function again() { moveCursor(...WAYS[dir]); padTimer = setTimeout(again, 80); }, 300);
+}
+function stopPad() { clearTimeout(padTimer); delete pad.dataset.dir; }
+pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); $('tip').hidden = true; stopPad(); padTo(e); });
+pad.addEventListener('pointermove', e => { if (pad.dataset.dir) padTo(e); });
+pad.addEventListener('pointerup', stopPad);
+pad.addEventListener('pointercancel', stopPad);
+
 const spot = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 const pair = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; };
 cv.addEventListener('pointerdown', e => {
-  if (solved || !P) return;
+  if (solved || !P || (stroke && stroke.pad)) return;
   e.preventDefault();
   cv.setPointerCapture(e.pointerId);
   $('tip').hidden = true;

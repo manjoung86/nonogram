@@ -37,3 +37,36 @@ window.autoplay = async ids => {
   }
   return { played: ids.length, failed };
 };
+
+// 방향 패드와 버튼만으로 푼다. 버튼을 누른 채 패드를 움직이는 이어 칠하기를 쓴다
+window.autoplayPad = async ids => {
+  const send = (el, type, id, x = 0, y = 0) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, cancelable: true }));
+  pad.setPointerCapture = () => {};
+  const press = dir => {
+    const r = pad.getBoundingClientRect(), [dx, dy] = WAYS[dir];
+    send(pad, 'pointerdown', 1, r.left + r.width / 2 + dx * 60, r.top + r.height / 2 + dy * 60);
+    send(pad, 'pointerup', 1);
+  };
+  const failed = [];
+  for (const id of ids) {
+    delete save.solved[id]; delete save.boards[id];
+    open(id);
+    document.querySelectorAll('.ink').forEach(b => { b.setPointerCapture = () => {}; });
+    const goal = Engine.goalOf(P);
+    press('right'); // 커서 보이기
+    for (let c = 1; c <= inks.length; c++) {
+      const key = document.querySelector(`.ink[data-v="${c}"]`);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W && !solved; x++) {
+        if (goal[y][x] !== c) continue;
+        while (cursor.y !== y) press(cursor.y < y ? 'down' : 'up');
+        while (cursor.x !== x) press(cursor.x < x ? 'right' : 'left');
+        send(key, 'pointerdown', 2);
+        while (x + 1 < W && goal[y][x + 1] === c) { press('right'); x++; }
+        send(key, 'pointerup', 2);
+      }
+    }
+    if (!solved) failed.push(id);
+    await new Promise(r => setTimeout(r, 0));
+  }
+  return { played: ids.length, failed };
+};
