@@ -203,10 +203,10 @@ color('parrot15', '앵무새', '#e5f4e2', { r: '#e23f38', k: '#4a3a34', y: '#f6c
   '....rrrr.......', '...rrrrrr......', '..kkrwwrrr.....', '.kkrwkwrrr.....', '.kkrwwwrrr.....',
   '.k.rrrrrrrr....', '...rrrrryyb....', '...rrrryybbb...', '...rrrryybbbb..', '....rrrrybbbb..',
   '.....rrrrbbbbb.', 'kkkkkkkkkkkkkbb', '.......rrr..bbb', '........rrr..bb', '.........rr...b']);
-color('fishbowl15', '어항', '#f7eee2', { k: '#5c7488', b: '#9bd3e8', g: '#4ea566', o: '#ef7d2e', w: '#ffffff' }, 'w', [
+color('fishbowl15', '어항', '#f7eee2', { k: '#5c7488', b: '#bfe4f2', g: '#4ea566', o: '#ef7d2e', w: '#ffffff', s: '#dcae5c' }, 'bw', [
   '...kkkkkkkkk...', '....k.....k....', '..kk.......kk..', '.kbbbbbbbbbbbk.', 'kbbbbbbbbbbbbbk',
   'kbgbbboooobbobk', 'kbgbbowooooobbk', 'kbggbooooooobbk', 'kbbgbboooobbobk', 'kbbggbbbbbbbgbk',
-  'kbbbgbbbbbbggbk', '.kbbgbbbbbbgbk.', '.koooooooooook.', '..kkoooooookk..', '....kkkkkkk....']);
+  'kbbbgbbbbbbggbk', '.kbbgbbbbbbgbk.', '.ksssssssssssk.', '..kkssssssskk..', '....kkkkkkk....']);
 color('windmill15', '풍차', '#e2f1f8', { t: '#c98a58', b: '#4a6fa8', g: '#62ab52', r: '#e24b5a', w: '#fff3d0' }, 'w', draw(15, 15, d => {
   d.poly([[5, 3], [10, 3], [11.6, 13], [3.4, 13]], 't');
   d.rect(6, 10, 3, 3, 'w');
@@ -248,7 +248,7 @@ B.push({ id: 'cabin', name: '가을 산 오두막', kind: 'color', bg: '#fdf1e0'
     d.ell(20.6, 16, 2.4, 3.2, 'y'); d.rect(20, 18, 1, 3, 'k');
     d.rect(9, 15, 9, 7, 't'); d.poly([[7.4, 15], [13.5, 9.6], [19.6, 15]], 'r');
     d.rect(16, 9, 2, 4, 'k'); d.ell(18, 7, 1.6, 1.2, 'w');
-    d.rect(12, 18, 3, 4, 'k'); d.rect(10, 17, 1, 2, 'y'); d.rect(16, 17, 1, 2, 'y');
+    d.rect(12, 18, 3, 4, 'k'); d.rect(10, 16, 1, 2, 'y'); d.rect(16, 16, 1, 2, 'y');
     for (const [x, y, n] of [[1, 25, 5], [9, 24, 4], [16, 26, 6], [24, 24, 4], [4, 28, 6], [22, 28, 5], [13, 28, 3]]) d.rect(x, y, n, 1, 'v');
     d.px([[7, 24], [3, 26], [8, 27]], 'o'); d.px([[14, 25], [18, 28], [11, 27]], 'r'); d.px([[22, 25], [27, 26]], 'y');
   }) });

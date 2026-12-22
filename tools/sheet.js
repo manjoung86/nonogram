@@ -1,5 +1,5 @@
 // 퍼즐 그림을 한 장의 PNG로 뽑아 눈으로 확인한다. 사용법: node tools/sheet.js 출력.png [걸러낼 말]
-const fs = require('fs'), zlib = require('zlib');
+const png = require('./png.js');
 const { PUZZLES, ALBUMS } = require('../puzzles.js');
 const [, , file, want = ''] = process.argv;
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -17,8 +17,5 @@ items.forEach((p, k) => {
     fill(ox + box + 8 + x * s, oy + y * s, s - 1, s - 1, off ? [235, 240, 238] : p.kind === 'bw' ? [32, 54, 74] : rgb(p.pal[ch]));
   }));
 });
-const raw = Buffer.concat(Array.from({ length: H }, (_, y) => Buffer.concat([Buffer.from([0]), px.subarray(y * W * 3, (y + 1) * W * 3)])));
-const chunk = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buffer.alloc(8 + d.length + 4); o.writeUInt32BE(d.length); b.copy(o, 4); o.writeUInt32BE(zlib.crc32(b), 8 + d.length); return o; };
-const head = Buffer.alloc(13); head.writeUInt32BE(W); head.writeUInt32BE(H, 4); head.set([8, 2, 0, 0, 0], 8);
-fs.writeFileSync(file, Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
+png(file, W, H, px);
 console.log(items.map(p => p.id).join(' '));

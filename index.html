@@ -1,0 +1,701 @@
+<!doctype html>
+<!-- 광고 없는 노노그램 '모눈'의 화면과 조작: 목록, 풀기, 완성 연출, 저장 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>모눈</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="모눈">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eef4f1">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root{
+    color-scheme:light;
+    --paper:#eef4f1; --card:#ffffff; --ink:#1f364a; --dim:#5f747c;
+    --line:#cfdfd9; --line5:#86a69c; --pencil:#d9452b;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--paper);}
+  body{
+    position:fixed;inset:0;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation;}
+  button:focus-visible{outline:3px solid var(--pencil);outline-offset:2px;}
+  h1,h2,p{margin:0;}
+  .num{font-family:ui-rounded,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;}
+  .screen{position:absolute;inset:0;max-width:560px;margin:0 auto;display:flex;flex-direction:column;}
+  .screen[hidden]{display:none;}
+
+  /* 목록 */
+  #list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:env(safe-area-inset-top) 16px 28px;}
+  #mark{display:block;width:calc(100% + 32px);margin:0 -16px;height:132px;}
+  .resume{
+    display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+    background:var(--card);border-radius:14px;padding:12px;margin-bottom:22px;
+  }
+  .resume canvas{width:52px;height:52px;flex:none;border-radius:4px;}
+  .resume b{display:block;font-size:17px;}
+  .resume span{font-size:14px;color:var(--dim);}
+  .resume i{margin-left:auto;padding-right:6px;font-style:normal;font-size:22px;color:var(--pencil);}
+  .group{margin-bottom:26px;}
+  .group h2{display:flex;justify-content:space-between;align-items:baseline;font-size:20px;font-weight:700;margin-bottom:10px;}
+  .group h2 small{font-size:14px;font-weight:500;color:var(--dim);}
+  .cells{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 10px;align-items:start;}
+  .tile{display:block;text-align:center;min-width:0;}
+  .face{
+    position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:6px;overflow:hidden;background-color:var(--card);
+    font-size:22px;font-weight:600;color:var(--ink);
+  }
+  .face.blank{
+    --n:5;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:calc(100%/var(--n)) calc(100%/var(--n));
+  }
+  .face.blank span{background:var(--card);border-radius:5px;padding:1px 7px;}
+  .face canvas,.resume canvas{image-rendering:pixelated;}
+  .face canvas{position:absolute;inset:0;width:100%;height:100%;}
+  .face.doing{box-shadow:0 0 0 2px var(--pencil);}
+  .tile em{display:block;font-style:normal;font-size:13px;color:var(--dim);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mosaic{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;}
+  .mosaic.full{gap:0;border-radius:12px;overflow:hidden;}
+  .mosaic.full .face{border-radius:0;}
+  .today{display:flex;gap:16px;align-items:center;width:100%;text-align:left;background:var(--card);border-radius:14px;padding:14px;margin-bottom:26px;}
+  .today .face{width:112px;flex:none;}
+  .today b{display:block;font-size:22px;margin-bottom:4px;}
+  .today span.d{color:var(--dim);font-size:15px;}
+  .tabs{
+    display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);
+    padding:6px 8px calc(env(safe-area-inset-bottom) + 4px);border-top:1px solid var(--line);
+  }
+  .tabs button{min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600;color:var(--dim);}
+  .tabs svg{width:22px;height:22px;opacity:.55;}
+  .tabs [aria-selected=true]{color:var(--ink);}
+  .tabs [aria-selected=true] svg{opacity:1;}
+
+  /* 풀기 */
+  #play{padding-top:env(safe-area-inset-top);}
+  .bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:0 8px;flex:none;}
+  .bar button{min-height:44px;padding:0 10px;font-size:16px;color:var(--dim);justify-self:start;}
+  .bar button:last-child{justify-self:end;}
+  .bar h1{font-size:17px;font-weight:700;}
+  #board{flex:1;min-height:0;width:100%;display:block;touch-action:none;}
+  .dock{flex:none;height:calc(env(safe-area-inset-bottom) + 92px);padding:12px 12px 0;position:relative;}
+  .tools{display:flex;gap:6px;align-items:center;height:60px;}
+  #mini{width:60px;height:60px;flex:none;background:var(--card);border-radius:6px;touch-action:none;margin-right:4px;}
+  #inks{display:flex;gap:6px;flex:1;min-width:0;}
+  .ink{
+    flex:1;min-width:0;height:60px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;
+    font-size:16px;font-weight:600;background:var(--card);color:var(--dim);box-shadow:inset 0 0 0 1px var(--line);
+  }
+  .ink i{width:24px;height:24px;border-radius:5px;flex:none;background:var(--c);}
+  .ink svg{width:22px;height:22px;flex:none;}
+  .ink[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink);}
+  #undo{width:56px;height:60px;border-radius:12px;display:grid;place-items:center;flex:none;}
+  #undo svg{width:26px;height:26px;}
+  #undo:disabled{opacity:.25;}
+  .done{display:flex;align-items:center;gap:10px;height:60px;animation:rise .35s ease-out both;}
+  .done div{flex:1;min-width:0;}
+  .done b{display:block;font-size:22px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .done span{font-size:14px;color:var(--dim);}
+  .done button{height:52px;border-radius:12px;padding:0 16px;font-size:16px;font-weight:700;flex:none;}
+  .done .again{color:var(--dim);font-weight:600;padding:0 8px;}
+  .done .next{background:var(--ink);color:#fff;}
+  .tools[hidden],.done[hidden],#mini[hidden]{display:none;}
+  #tip{
+    position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 100px);background:var(--ink);color:#fff;
+    border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;text-align:center;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(10px);}}
+  @media (prefers-reduced-motion:reduce){.done{animation:none;}}
+</style>
+</head>
+<body>
+<main class="screen" id="home">
+  <div id="list"></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="bw"><svg viewBox="0 0 22 22"><path fill="#1f364a" d="M1 1h9v9H1zM12 12h9v9h-9z"/><path fill="#cfdfd9" d="M12 1h9v9h-9zM1 12h9v9H1z"/></svg>흑백</button>
+    <button role="tab" data-tab="color"><svg viewBox="0 0 22 22"><path fill="#e0483e" d="M1 1h9v9H1z"/><path fill="#f3b933" d="M12 1h9v9h-9z"/><path fill="#3f7fc4" d="M1 12h9v9H1z"/><path fill="#4f9e5b" d="M12 12h9v9h-9z"/></svg>색</button>
+    <button role="tab" data-tab="album"><svg viewBox="0 0 22 22"><path fill="#cfdfd9" d="M1 1h6v6H1zM15 1h6v6h-6zM1 15h6v6H1z"/><path fill="#1f364a" d="M8 1h6v6H8zM1 8h6v6H1zM8 8h6v6H8zM15 8h6v6h-6zM8 15h6v6H8zM15 15h6v6h-6z"/></svg>큰 그림</button>
+    <button role="tab" data-tab="daily"><svg viewBox="0 0 22 22"><path fill="#cfdfd9" d="M1 3h20v18H1z"/><path fill="#1f364a" d="M1 3h20v5H1zM5 1h2v3H5zM15 1h2v3h-2z"/><path fill="#d9452b" d="M12 12h5v5h-5z"/></svg>매일</button>
+  </nav>
+</main>
+
+<main class="screen" id="play" hidden>
+  <header class="bar">
+    <button id="back">목록</button>
+    <h1 class="num" id="title"></h1>
+    <button id="reset">처음부터</button>
+  </header>
+  <canvas id="board" role="img" aria-label="노노그램 판"></canvas>
+  <div class="dock">
+    <div class="tools" id="tools">
+      <canvas id="mini" aria-label="전체 보기"></canvas>
+      <div id="inks"></div>
+      <button id="undo" aria-label="되돌리기"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5"/><path d="M4 10h11a6 6 0 0 1 0 12h-4"/></svg></button>
+    </div>
+    <div class="done" id="done" hidden></div>
+  </div>
+  <p id="tip" hidden></p>
+</main>
+
+<script src="engine.js"></script>
+<script src="puzzles.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const INK = '#1f364a', LINE = '#cfdfd9', LINE5 = '#86a69c', DIM = '#8ea3a5', PENCIL = '#d9452b';
+
+// ── 저장 ─────────────────────────────────
+// solved: 깬 퍼즐, boards: 하던 판(글자 하나가 한 칸, x는 X 표시), last: 마지막으로 하던 퍼즐
+const save = Object.assign({ solved: {}, boards: {}, last: null, tab: 'bw', tip: false }, JSON.parse(localStorage.getItem('moonun') || '{}'));
+const store = () => localStorage.setItem('moonun', JSON.stringify(save));
+
+// ── 퍼즐 찾기 ─────────────────────────────
+const byId = new Map(PUZZLES.map(p => [p.id, p]));
+const dateKey = back => {
+  const d = new Date();
+  d.setDate(d.getDate() - back);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(v => String(v).padStart(2, '0')).join('-');
+};
+const find = id => {
+  if (!byId.has(id) && id.startsWith('d-')) byId.set(id, Engine.daily(id.slice(2)));
+  return byId.get(id);
+};
+const singles = kind => {
+  const out = [];
+  for (const n of [5, 10, 15, 20]) {
+    const ids = PUZZLES.filter(p => !p.album && p.kind === kind && p.rows.length === n).map(p => p.id);
+    if (ids.length) out.push({ tab: kind, name: `${n}×${n}`, ids });
+  }
+  return out;
+};
+const GROUPS = [...singles('bw'), ...singles('color'), ...ALBUMS.map(a => ({ tab: 'album', name: a.name, ids: a.ids }))];
+const week = () => ({ tab: 'daily', name: '매일', ids: [0, 1, 2, 3, 4, 5, 6].map(b => 'd-' + dateKey(b)) });
+const groupOf = p => p.id.startsWith('d-') ? week() : GROUPS.find(g => g.ids.includes(p.id));
+const titleOf = p => p.id.startsWith('d-') ? p.name : `${groupOf(p).name} · ${groupOf(p).ids.indexOf(p.id) + 1}`;
+const sizeOf = p => `${p.rows[0].length}×${p.rows.length}${p.kind === 'color' ? ' 색' : ''}`;
+const inksOf = p => p.kind === 'color' ? Object.keys(p.pal).filter(c => !p.off.includes(c)).map(c => p.pal[c]) : [INK];
+
+// 같은 묶음에서 다음 안 푼 퍼즐, 묶음을 다 풀었으면 같은 탭의 다음 묶음에서 찾는다
+function nextOf(p) {
+  const g = groupOf(p), at = g.ids.indexOf(p.id);
+  const others = GROUPS.filter(o => o.tab === g.tab && o.name !== g.name);
+  return [...g.ids.slice(at + 1), ...g.ids.slice(0, Math.max(at, 0)), ...others.flatMap(o => o.ids)].find(id => !save.solved[id]);
+}
+
+// ── 목록 화면 ─────────────────────────────
+const el = (tag, cls, ...kids) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  e.append(...kids);
+  return e;
+};
+// 칸 하나를 점 하나로 찍은 작은 그림
+function dots(p, board) {
+  const c = el('canvas'), h = c.height = p.rows.length, w = c.width = p.rows[0].length, g = c.getContext('2d');
+  const inks = inksOf(p);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = board && +board[y * w + x];
+    g.fillStyle = board ? (v ? inks[v - 1] : '#ffffff') : p.pal[p.rows[y][x]] || p.bg;
+    g.fillRect(x, y, 1, 1);
+  }
+  return c;
+}
+function face(p, label) {
+  const f = el('div', 'face');
+  if (save.solved[p.id]) f.append(dots(p));
+  else if (save.boards[p.id]) { f.classList.add('doing'); f.append(dots(p, save.boards[p.id])); }
+  else { f.classList.add('blank', 'num'); f.style.setProperty('--n', Math.min(p.rows.length, 10)); f.append(el('span', '', label)); }
+  return f;
+}
+function tile(id, label, caption) {
+  const p = find(id), b = el('button', 'tile', face(p, label));
+  if (caption) b.append(el('em', '', caption));
+  b.setAttribute('aria-label', `${titleOf(p)}${save.solved[id] ? ' 완성, ' + p.name : save.boards[id] ? ' 푸는 중' : ''}`);
+  b.onclick = () => open(id);
+  return b;
+}
+const heading = (name, ids) => el('h2', '', name, el('small', 'num', `${ids.filter(id => save.solved[id]).length} / ${ids.length}`));
+
+function drawMark(c) { // 모눈종이에 칠한 '모눈'
+  const art = ['.XXXXX...X.....', '.X...X...XXXXX.', '.X...X.........', '.XXXXX..XXXXXXX', '...X.......X...', '...X.....X.....', 'XXXXXXX..XXXXX.'];
+  const g = fitCanvas(c), W = c.clientWidth, H = c.clientHeight, s = 11, ox = 16, oy = 34;
+  g.strokeStyle = LINE;
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let x = ox % s; x < W; x += s) { g.moveTo(x, 0); g.lineTo(x, H); }
+  for (let y = oy % s; y < H; y += s) { g.moveTo(0, y); g.lineTo(W, y); }
+  g.stroke();
+  const fade = g.createLinearGradient(0, 0, 0, H);
+  fade.addColorStop(0, '#eef4f1'); fade.addColorStop(0.3, '#eef4f100'); fade.addColorStop(0.75, '#eef4f100'); fade.addColorStop(1, '#eef4f1');
+  g.fillStyle = fade;
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = INK;
+  art.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'X') g.fillRect(ox + x * s + 0.5, oy + y * s + 0.5, s - 1, s - 1); }));
+}
+
+function home() {
+  const list = $('list'), top = list.scrollTop;
+  const mark = el('canvas');
+  mark.id = 'mark';
+  mark.setAttribute('role', 'img');
+  mark.setAttribute('aria-label', '모눈');
+  list.replaceChildren(mark);
+  const last = save.last && save.boards[save.last] && find(save.last);
+  if (last) {
+    const b = el('button', 'resume', dots(last, save.boards[last.id]), el('div', '', el('b', '', '이어서 풀기'), el('span', 'num', titleOf(last))), el('i', '', '›'));
+    b.onclick = () => open(last.id);
+    list.append(b);
+  }
+  if (save.tab === 'daily') {
+    const ids = week().ids, now = find(ids[0]);
+    const state = save.solved[now.id] ? '오늘 퍼즐을 풀었습니다' : save.boards[now.id] ? '풀던 판이 있습니다' : '오늘의 퍼즐';
+    const b = el('button', 'today', face(now, String(new Date().getDate())), el('div', '', el('b', 'num', now.name), el('span', 'd num', `${state} · ${sizeOf(now)}`)));
+    b.onclick = () => open(now.id);
+    const cells = el('div', 'cells', ...ids.slice(1).map(id => tile(id, String(+id.slice(-2)), '일월화수목금토'[new Date(id.slice(2) + 'T12:00').getDay()] + '요일')));
+    list.append(b, el('section', 'group', heading('지난 엿새', ids.slice(1)), cells));
+  } else for (const g of GROUPS.filter(o => o.tab === save.tab)) {
+    const album = g.tab === 'album';
+    const box = el('div', album ? 'mosaic' : 'cells', ...g.ids.map((id, i) => tile(id, String(i + 1), !album && save.solved[id] && find(id).name)));
+    if (album && g.ids.every(id => save.solved[id])) box.classList.add('full');
+    list.append(el('section', 'group', heading(g.name, g.ids), box));
+  }
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === save.tab));
+  drawMark(mark);
+  list.scrollTop = top;
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { save.tab = b.dataset.tab; store(); $('list').scrollTop = 0; home(); });
+
+// ── 풀기 화면 ─────────────────────────────
+const cv = $('board'), mini = $('mini');
+let P = null; // 지금 푸는 퍼즐
+let W, H, clues, inks, board, past, tool, okRow, okCol, solved;
+let view = { s: 30, ox: 0, oy: 0 }; // 칸 크기와 밀린 거리
+let box = null; // 화면에서 판이 놓인 자리
+let stroke = null, touch = null, anim = 0;
+const fingers = new Map();
+
+function fitCanvas(c) {
+  const r = Math.min(window.devicePixelRatio || 1, 3), w = c.clientWidth, h = c.clientHeight;
+  c.width = Math.round(w * r); c.height = Math.round(h * r);
+  const g = c.getContext('2d');
+  g.setTransform(r, 0, 0, r, 0, 0);
+  return g;
+}
+
+function open(id) {
+  P = find(id);
+  W = P.rows[0].length; H = P.rows.length;
+  clues = Engine.cluesOf(Engine.goalOf(P));
+  inks = inksOf(P);
+  tool = 1;
+  past = [];
+  solved = !!save.solved[id] && !save.boards[id];
+  board = parse(save.boards[id] || '0'.repeat(W * H));
+  $('home').hidden = true;
+  $('play').hidden = false;
+  $('title').textContent = titleOf(P);
+  mini.hidden = W < 15;
+  buildInks();
+  judge();
+  cancelAnimationFrame(anim);
+  stroke = touch = null;
+  fingers.clear();
+  startView();
+  if (solved) showDone(); else { save.last = id; store(); showTools(); }
+  paint();
+}
+const parse = s => [...s].map(ch => ch === 'x' ? -1 : +ch);
+const pack = b => b.map(v => v < 0 ? 'x' : v).join('');
+
+function buildInks() {
+  const cross = '<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l12 12M17 5 5 17"/></svg>';
+  $('inks').replaceChildren(...[...inks.map((c, i) => [i + 1, c]), [-1]].map(([v, c]) => {
+    const b = el('button', 'ink');
+    b.innerHTML = v > 0 ? `<i style="--c:${c}"></i>` : cross;
+    if (P.kind === 'bw') b.append(v > 0 ? '칠하기' : '표시');
+    else b.setAttribute('aria-label', v > 0 ? `${v}번 색` : 'X 표시');
+    b.dataset.v = v;
+    b.onclick = () => { tool = v; markTool(); };
+    return b;
+  }));
+  markTool();
+}
+const markTool = () => document.querySelectorAll('.ink').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === tool));
+
+function showTools() {
+  $('tools').hidden = false;
+  $('done').hidden = true;
+  $('reset').style.visibility = '';
+  $('undo').disabled = !past.length;
+  $('tip').hidden = true;
+  if (box.scroll && !save.tip) {
+    $('tip').textContent = '두 손가락으로 넓히고 옮길 수 있습니다. 숫자 쪽이나 왼쪽 아래 작은 그림을 끌어도 판이 움직입니다.';
+    $('tip').hidden = false;
+    save.tip = true;
+    store();
+  }
+}
+function showDone() {
+  const next = nextOf(P), g = groupOf(P), left = g.ids.filter(id => !save.solved[id]).length;
+  const note = !P.album ? sizeOf(P) : left ? `조각 ${g.ids.length - left} / ${g.ids.length}` : '큰 그림 완성';
+  const again = el('button', 'again', '다시'), go = el('button', 'next', next ? '다음 퍼즐' : '목록으로');
+  again.onclick = () => { save.boards[P.id] = '0'.repeat(W * H); open(P.id); };
+  go.onclick = () => next ? open(next) : leave();
+  $('done').replaceChildren(el('div', '', el('b', '', P.name), el('span', 'num', note)), again, go);
+  $('done').hidden = false;
+  $('tools').hidden = true;
+  $('tip').hidden = true;
+  $('reset').style.visibility = 'hidden';
+}
+function leave() {
+  cancelAnimationFrame(anim);
+  if (P && !solved && board.every(v => !v)) { delete save.boards[P.id]; store(); }
+  P = null;
+  $('play').hidden = true;
+  $('home').hidden = false;
+  home();
+}
+$('back').onclick = leave;
+$('reset').onclick = () => { if (board.some(v => v)) commit(board.map(() => 0)); };
+$('undo').onclick = () => {
+  if (!past.length) return;
+  board = past.pop();
+  after();
+};
+
+// ── 판 배치 ──────────────────────────────
+const fontOf = s => Math.max(10, Math.min(17, s * 0.58), Math.min(23, s * 0.4));
+const numW = (k, f) => P.kind === 'color' ? Math.max(f * 1.05, String(k.n).length * f * 0.6 + f * 0.3) + 1.5 : String(k.n).length * f * 0.62 + f * 0.42;
+const lineH = f => P.kind === 'color' ? f * 1.3 + 2 : f * 1.16;
+function gutters(s) { // 숫자가 많은 줄이 있으면 글자를 줄여 판이 놓일 자리를 남긴다
+  const wide = f => Math.max(...clues.rows.map(c => c.reduce((a, k) => a + numW(k, f), 0))) + 8;
+  let f = fontOf(s);
+  while (f > 10 && wide(f) > cv.clientWidth * 0.36) f -= 0.5;
+  return {
+    f, gw: wide(f),
+    gh: Math.max(...clues.cols.map(c => c.length)) * lineH(f) + 8,
+  };
+}
+const EDGE = 8;
+function fitSize() {
+  let s = 58;
+  for (; s > 8; s -= 0.25) {
+    const { gw, gh } = gutters(s);
+    if (gw + W * s + EDGE * 2 <= cv.clientWidth && gh + H * s + EDGE * 2 <= cv.clientHeight) break;
+  }
+  return s;
+}
+function startView() { // 한눈에 보면 손가락으로 누르기 어려운 판은 처음부터 넓혀 보여 준다
+  const s = fitSize();
+  view = { s: s < 18 ? 28 : s, ox: 0, oy: 0 };
+  place();
+}
+function place() {
+  const cw = cv.clientWidth, ch = cv.clientHeight, s = view.s, { f, gw, gh } = gutters(s);
+  const vw = Math.min(W * s, cw - gw - EDGE * 2), vh = Math.min(H * s, ch - gh - EDGE * 2);
+  view.ox = Math.max(0, Math.min(W * s - vw, view.ox));
+  view.oy = Math.max(0, Math.min(H * s - vh, view.oy));
+  box = { x: (cw - gw - vw) / 2 + gw, y: (ch - gh - vh) / 2 + gh, vw, vh, gw, gh, f, scroll: vw < W * s - 1 || vh < H * s - 1 };
+}
+
+// ── 그리기 ───────────────────────────────
+function paint() {
+  if (!P) return;
+  if (solved) { drawFinal(); return; }
+  place();
+  const g = fitCanvas(cv), s = view.s, { x: bx, y: by, vw, vh, gw, gh } = box;
+  const X = i => Math.round((bx - view.ox + i * s) * 2) / 2, Y = j => Math.round((by - view.oy + j * s) * 2) / 2;
+  const hot = stroke && stroke.at;
+  // 손가락이 있는 줄의 숫자 칸을 밝힌다
+  if (hot) {
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.roundRect(bx - gw, Y(hot.y), gw, s, 6);
+    g.roundRect(X(hot.x), by - gh, s, gh, 6);
+    g.fill();
+  }
+  g.save();
+  g.beginPath(); g.rect(bx - 1, by - 1, vw + 2, vh + 2); g.clip();
+  g.fillStyle = '#ffffff';
+  g.fillRect(X(0), Y(0), W * s, H * s);
+  if (hot) {
+    g.fillStyle = '#e3eeea';
+    g.fillRect(X(0), Y(hot.y), W * s, s);
+    g.fillRect(X(hot.x), Y(0), s, H * s);
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = board[y * W + x];
+    if (!v) continue;
+    if (v > 0) {
+      g.fillStyle = inks[v - 1];
+      g.fillRect(X(x), Y(y), X(x + 1) - X(x), Y(y + 1) - Y(y));
+    } else {
+      const a = s * 0.32;
+      g.strokeStyle = DIM; g.lineWidth = Math.max(1.4, s * 0.07); g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(X(x) + a, Y(y) + a); g.lineTo(X(x) + s - a, Y(y) + s - a);
+      g.moveTo(X(x) + s - a, Y(y) + a); g.lineTo(X(x) + a, Y(y) + s - a);
+      g.stroke();
+    }
+  }
+  for (const major of [false, true]) {
+    g.strokeStyle = major ? LINE5 : LINE;
+    g.lineWidth = major ? 1.5 : 1;
+    g.beginPath();
+    for (let i = 0; i <= W; i++) if ((i % 5 === 0 || i === W) === major) { g.moveTo(X(i), Y(0)); g.lineTo(X(i), Y(H)); }
+    for (let j = 0; j <= H; j++) if ((j % 5 === 0 || j === H) === major) { g.moveTo(X(0), Y(j)); g.lineTo(X(W), Y(j)); }
+    g.stroke();
+  }
+  g.restore();
+  drawClues(g, X, Y);
+  if (stroke && stroke.n > 1) { // 끄는 동안 몇 칸인지 손가락 위에 보여 준다
+    const x = Math.max(30, Math.min(cv.clientWidth - 30, stroke.px)), y = Math.max(24, stroke.py - 58);
+    g.fillStyle = PENCIL;
+    g.beginPath(); g.roundRect(x - 24, y - 19, 48, 38, 12); g.fill();
+    g.fillStyle = '#ffffff'; g.font = '700 22px ui-rounded, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(stroke.n, x, y + 1);
+  }
+  drawMini();
+}
+function drawClues(g, X, Y) {
+  const s = view.s, { x: bx, y: by, vw, vh, gw, gh, f } = box, lh = lineH(f);
+  g.font = `600 ${f}px ui-rounded, -apple-system, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const put = (k, cx, cy) => {
+    if (P.kind === 'color') {
+      const w = numW(k, f) - 1.5, h = f * 1.3;
+      g.fillStyle = inks[k.c - 1];
+      g.beginPath(); g.roundRect(cx - w / 2, cy - h / 2, w, h, 3.5); g.fill();
+      g.fillStyle = light(inks[k.c - 1]) ? INK : '#ffffff';
+    } else g.fillStyle = INK;
+    g.fillText(k.n, cx, cy + f * 0.05);
+  };
+  g.save();
+  g.beginPath(); g.rect(bx - gw, by, gw, vh); g.clip();
+  clues.rows.forEach((c, y) => {
+    g.globalAlpha = okRow[y] ? 0.25 : 1;
+    let x = bx - 5;
+    for (let i = c.length - 1; i >= 0; i--) { const w = numW(c[i], f); put(c[i], x - w / 2, Y(y) + s / 2); x -= w; }
+  });
+  g.restore();
+  g.save();
+  g.beginPath(); g.rect(bx, by - gh, vw, gh); g.clip();
+  clues.cols.forEach((c, x) => {
+    g.globalAlpha = okCol[x] ? 0.25 : 1;
+    c.forEach((k, i) => put(k, X(x) + s / 2, by - 4 - (c.length - 1 - i) * lh - lh / 2));
+  });
+  g.restore();
+}
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const light = h => { const [r, g, b] = rgb(h); return r * 0.299 + g * 0.587 + b * 0.114 > 150; };
+const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * t)).join()})`; };
+
+function drawMini() {
+  if (mini.hidden) return;
+  const g = fitCanvas(mini), k = 60 / Math.max(W, H);
+  board.forEach((v, i) => { if (v > 0) { g.fillStyle = inks[v - 1]; g.fillRect(i % W * k, Math.floor(i / W) * k, k + 0.2, k + 0.2); } });
+  if (box.scroll) {
+    const r = k / view.s;
+    g.strokeStyle = PENCIL; g.lineWidth = 2;
+    g.strokeRect(view.ox * r + 1, view.oy * r + 1, box.vw * r - 2, box.vh * r - 2);
+  }
+}
+
+// ── 완성 연출 ─────────────────────────────
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : 1 - (1 - t) ** 3;
+function finalRect() {
+  const cw = cv.clientWidth, ch = cv.clientHeight, side = Math.min(cw - 32, ch - 24, 440);
+  return { x: (cw - side) / 2, y: (ch - side) / 2, s: side };
+}
+// t: 색이 번지는 정도(칸마다 다르게 시작한다), from: 마지막에 칠한 칸
+function drawPicture(g, p, x0, y0, side, tint, first) {
+  const n = p.rows.length, s = side / n;
+  p.rows.forEach((r, y) => [...r].forEach((ch, x) => {
+    const to = p.pal[ch] || p.bg, t = tint ? tint(x, y) : 1;
+    g.fillStyle = t >= 1 ? to : mix(first[y * n + x], to, t);
+    const a = Math.floor((x0 + x * s) * 3) / 3, b = Math.floor((y0 + y * s) * 3) / 3;
+    g.fillRect(a, b, s + 0.7, s + 0.7);
+  }));
+}
+function drawFinal(zoom = 1) { // 조각이면 zoom 0(조각만)에서 1(큰 그림 전체)로 물러난다
+  const g = fitCanvas(cv), r = finalRect();
+  g.beginPath(); g.roundRect(r.x, r.y, r.s, r.s, 12); g.clip();
+  if (!P.album) { drawPicture(g, P, r.x, r.y, r.s); return; }
+  const ids = groupOf(P).ids, at = ids.indexOf(P.id), z = 3 - 2 * zoom, piece = r.s / 3 * z;
+  const x0 = r.x - at % 3 * r.s * (z - 1) / 2, y0 = r.y - Math.floor(at / 3) * r.s * (z - 1) / 2;
+  const whole = ids.every(id => save.solved[id]);
+  ids.forEach((id, i) => {
+    const x = x0 + i % 3 * piece, y = y0 + Math.floor(i / 3) * piece;
+    if (save.solved[id]) drawPicture(g, find(id), x, y, piece);
+    else {
+      g.fillStyle = '#ffffff'; g.fillRect(x, y, piece, piece);
+      g.fillStyle = DIM; g.font = '600 22px ui-rounded, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(i + 1, x + piece / 2, y + piece / 2);
+    }
+    if (!whole) { g.strokeStyle = '#eef4f1'; g.lineWidth = 3; g.strokeRect(x, y, piece, piece); }
+  });
+}
+function celebrate(lastCell) {
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if (calm) { showDone(); drawFinal(); return; }
+  const first = board.map(v => v > 0 ? inks[v - 1] : '#ffffff');
+  const from = { x: box.x - view.ox, y: box.y - view.oy, s: W * view.s };
+  const far = Math.hypot(W, H), lx = lastCell % W, ly = Math.floor(lastCell / W);
+  const t0 = performance.now(), me = P;
+  showDone();
+  (function frame(now) {
+    if (P !== me || !solved) return;
+    const t = now - t0;
+    if (t < 1500) {
+      const g = fitCanvas(cv), r = finalRect(), m = ease(t / 600);
+      const x = from.x + (r.x - from.x) * m, y = from.y + (r.y - from.y) * m, side = from.s + (r.s - from.s) * m;
+      g.beginPath(); g.roundRect(x, y, side, side, 12 * m); g.clip();
+      drawPicture(g, P, x, y, side, (i, j) => ease((t - 250 - Math.hypot(i - lx, j - ly) / far * 700) / 450), first);
+    } else drawFinal(P.album ? ease((t - 1700) / 700) : 1);
+    if (t < (P.album ? 2450 : 1550)) anim = requestAnimationFrame(frame);
+  })(t0);
+}
+
+// ── 칠하기 ───────────────────────────────
+function judge() {
+  const on = l => l.map(v => v > 0 ? v : 0);
+  const row = y => on(board.slice(y * W, y * W + W)), col = x => on(Array.from({ length: H }, (_, y) => board[y * W + x]));
+  okRow = clues.rows.map((c, y) => Engine.sameClue(c, Engine.clueOf(row(y))));
+  okCol = clues.cols.map((c, x) => Engine.sameClue(c, Engine.clueOf(col(x))));
+}
+function commit(next, lastCell = 0) {
+  if (pack(next) === pack(board)) { paint(); return; }
+  past.push(board);
+  board = next;
+  after(lastCell);
+}
+function after(lastCell = 0) {
+  judge();
+  $('undo').disabled = !past.length;
+  if (okRow.every(Boolean) && okCol.every(Boolean)) {
+    solved = true;
+    save.solved[P.id] = save.solved[P.id] || dateKey(0);
+    delete save.boards[P.id];
+    store();
+    celebrate(lastCell);
+    return;
+  }
+  save.boards[P.id] = pack(board);
+  save.last = P.id;
+  store();
+  paint();
+}
+
+const cellAt = (px, py) => ({ x: Math.floor((px - box.x + view.ox) / view.s), y: Math.floor((py - box.y + view.oy) / view.s) });
+const inBoard = (px, py) => px >= box.x && py >= box.y && px < box.x + box.vw && py < box.y + box.vh;
+
+function beginStroke(px, py) {
+  const at = cellAt(px, py), was = board[at.y * W + at.x];
+  // 같은 것을 다시 누르면 지우고, 칠하기로 X를 누르면 X만 지운다
+  const to = was === tool || (tool > 0 && was < 0) ? 0 : tool;
+  stroke = { start: at, at, base: board, was, to, axis: null, px, py, n: 1 };
+  extend(px, py);
+}
+function extend(px, py) { // 가로나 세로 한 줄로만 이어지고, 처음 칸과 같은 상태인 칸만 바뀐다
+  const c = cellAt(px, py), o = stroke.start;
+  c.x = Math.max(0, Math.min(W - 1, c.x)); c.y = Math.max(0, Math.min(H - 1, c.y));
+  const dx = Math.abs(c.x - o.x), dy = Math.abs(c.y - o.y);
+  if (!dx && !dy) stroke.axis = null;
+  else if (!stroke.axis) stroke.axis = dx >= dy ? 'x' : 'y';
+  if (stroke.axis === 'x') c.y = o.y; else if (stroke.axis === 'y') c.x = o.x;
+  Object.assign(stroke, { at: c, px, py, n: Math.abs(c.x - o.x) + Math.abs(c.y - o.y) + 1 });
+  board = stroke.base.slice();
+  for (let y = Math.min(o.y, c.y); y <= Math.max(o.y, c.y); y++) for (let x = Math.min(o.x, c.x); x <= Math.max(o.x, c.x); x++)
+    if (stroke.base[y * W + x] === stroke.was) board[y * W + x] = stroke.to;
+  judge();
+  paint();
+}
+function endStroke(keep) {
+  const s = stroke, next = board;
+  stroke = null;
+  board = s.base;
+  if (keep) commit(next, s.at.y * W + s.at.x); else { judge(); paint(); }
+}
+// 넓혀 본 판에서 가장자리까지 끌면 판이 따라 움직인다
+function edgePan() {
+  if (!stroke) return;
+  const m = 26, near = (v, lo, hi) => v < lo + m ? -1 : v > hi - m ? 1 : 0;
+  const ax = stroke.axis === 'x' ? near(stroke.px, box.x, box.x + box.vw) : 0, ay = stroke.axis === 'y' ? near(stroke.py, box.y, box.y + box.vh) : 0;
+  if (box.scroll && (ax || ay)) { view.ox += ax * 4; view.oy += ay * 4; place(); extend(stroke.px, stroke.py); }
+  requestAnimationFrame(edgePan);
+}
+
+const spot = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const pair = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; };
+cv.addEventListener('pointerdown', e => {
+  if (solved || !P) return;
+  e.preventDefault();
+  cv.setPointerCapture(e.pointerId);
+  $('tip').hidden = true;
+  const p = spot(e);
+  fingers.set(e.pointerId, p);
+  if (fingers.size === 2) {
+    if (stroke) endStroke(false);
+    const c = pair();
+    touch = { kind: 'pinch', d: c.d, s: view.s, bx: (c.x - box.x + view.ox) / view.s, by: (c.y - box.y + view.oy) / view.s };
+  } else if (fingers.size === 1) {
+    if (inBoard(p.x, p.y)) { touch = { kind: 'draw' }; beginStroke(p.x, p.y); requestAnimationFrame(edgePan); }
+    else touch = { kind: 'pan', p };
+  }
+});
+cv.addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId)) return;
+  const p = spot(e);
+  fingers.set(e.pointerId, p);
+  if (touch.kind === 'draw' && stroke) extend(p.x, p.y);
+  else if (touch.kind === 'pan') {
+    view.ox -= p.x - touch.p.x; view.oy -= p.y - touch.p.y;
+    touch.p = p;
+    paint();
+  } else if (touch.kind === 'pinch' && fingers.size === 2) {
+    const c = pair();
+    view.s = Math.max(fitSize(), Math.min(Math.max(44, fitSize()), touch.s * c.d / touch.d));
+    place();
+    view.ox = touch.bx * view.s - (c.x - box.x); view.oy = touch.by * view.s - (c.y - box.y);
+    paint();
+  }
+});
+const lift = keep => e => {
+  if (!fingers.delete(e.pointerId)) return;
+  if (stroke) endStroke(keep);
+  else if (touch.kind === 'pinch') touch = { kind: 'rest' }; // 남은 손가락으로 칠해지지 않게 한다
+};
+cv.addEventListener('pointerup', lift(true));
+cv.addEventListener('pointercancel', lift(false));
+
+const jump = e => {
+  if (!box.scroll || !e.buttons) return;
+  const r = mini.getBoundingClientRect(), k = Math.max(W, H) * view.s / 60;
+  view.ox = (e.clientX - r.left) * k - box.vw / 2;
+  view.oy = (e.clientY - r.top) * k - box.vh / 2;
+  $('tip').hidden = true;
+  paint();
+};
+mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); jump(e); });
+mini.addEventListener('pointermove', jump);
+
+// ── 시작 ─────────────────────────────────
+addEventListener('resize', () => { if (P) { if (!solved) startView(); paint(); } else home(); });
+let shownDay = dateKey(0);
+document.addEventListener('visibilitychange', () => { // 자정을 넘기고 돌아오면 오늘 퍼즐을 바꾼다
+  if (!document.hidden && !P && shownDay !== dateKey(0)) { shownDay = dateKey(0); home(); }
+});
+document.addEventListener('gesturestart', e => e.preventDefault());
+home();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search === '?sw')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
