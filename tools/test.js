@@ -1,0 +1,91 @@
+// 전 퍼즐과 매일 퍼즐이 논리만으로 풀리고 답이 하나인지 검증한다. 사용법: node tools/test.js
+const assert = require('assert');
+const E = require('../engine.js');
+const { PUZZLES, ALBUMS } = require('../puzzles.js');
+
+// 엔진의 풀이기를 쓰지 않는 별도 확인: 줄마다 가능한 배치를 모두 늘어놓고 위에서부터 끼워 답을 센다
+function countAnswers(clues, limit = 2) {
+  const W = clues.cols.length, H = clues.rows.length;
+  const layouts = clue => {
+    const out = [];
+    (function go(j, line) {
+      if (j === clue.length) { out.push([...line, ...new Array(W - line.length).fill(0)]); return; }
+      const min = j && clue[j].c === clue[j - 1].c ? 1 : 0;
+      for (let gap = j ? min : 0; line.length + gap + clue[j].n <= W; gap++)
+        go(j + 1, [...line, ...new Array(gap).fill(0), ...new Array(clue[j].n).fill(clue[j].c)]);
+    })(0, []);
+    return out;
+  };
+  const opts = clues.rows.map(layouts), grid = [];
+  const fits = (x, done) => {
+    const got = E.clueOf(grid.map(r => r[x])), want = clues.cols[x];
+    if (done) return E.sameClue(got, want);
+    if (got.length > want.length) return false;
+    return got.every((k, i) => k.c === want[i].c && (i < got.length - 1 ? k.n === want[i].n : k.n <= want[i].n));
+  };
+  let found = 0;
+  (function down(y) {
+    if (found >= limit) return;
+    if (y === H) { found++; return; }
+    for (const r of opts[y]) {
+      grid.push(r);
+      let ok = true;
+      for (let x = 0; x < W && ok; x++) ok = fits(x, y === H - 1);
+      if (ok) down(y + 1);
+      grid.pop();
+    }
+  })(0);
+  return found;
+}
+
+function check(p) {
+  const goal = E.goalOf(p), clues = E.cluesOf(goal), s = E.solve(clues);
+  assert(s.ok, `${p.id}: 논리만으로 풀리지 않는다`);
+  s.g.forEach((r, y) => r.forEach((m, x) => assert.equal(m, 1 << goal[y][x], `${p.id}: 풀이가 그림과 다르다`)));
+  for (const ch of p.rows.join('')) assert(ch === '.' || p.pal[ch], `${p.id}: 색이 없는 글자 ${ch}`);
+  return clues;
+}
+
+// 줄 풀이기: 모든 배치를 겹친 결과와 같은지 무작위로 비교
+for (let t = 0; t < 3000; t++) {
+  const n = 1 + t % 8, k = 1 + t % 3;
+  const line = Array.from({ length: n }, () => Math.random() < 0.4 ? 0 : 1 + Math.floor(Math.random() * k));
+  const clue = E.clueOf(line);
+  const cells = line.map(v => Math.random() < 0.3 ? 1 << v : (2 << k) - 1);
+  const want = new Array(n).fill(0);
+  for (let c = 0; c < (k + 1) ** n; c++) {
+    const l = Array.from({ length: n }, (_, i) => Math.floor(c / (k + 1) ** i) % (k + 1));
+    if (l.every((v, i) => cells[i] >> v & 1) && E.sameClue(E.clueOf(l), clue)) l.forEach((v, i) => { want[i] |= 1 << v; });
+  }
+  assert.deepEqual(E.solveLine(clue, cells), want);
+}
+assert.equal(E.solveLine([{ n: 3, c: 1 }], [1, 3, 3]), null);
+// 답이 둘인 판을 걸러 내는지
+const two = { rows: [[{ n: 1, c: 1 }], [{ n: 1, c: 1 }]], cols: [[{ n: 1, c: 1 }], [{ n: 1, c: 1 }]] };
+assert.equal(E.solve(two).ok, false);
+assert.equal(countAnswers(two), 2);
+console.log('✓ 풀이 엔진');
+
+assert.equal(new Set(PUZZLES.map(p => p.id)).size, PUZZLES.length, 'id가 겹친다');
+let cross = 0;
+for (const p of PUZZLES) {
+  const clues = check(p);
+  if (p.kind === 'color') {
+    const n = Object.keys(p.pal).filter(c => !p.off.includes(c)).length;
+    assert(n >= 2 && n <= 6, `${p.id}: 색 ${n}가지`);
+  }
+  if (p.rows.length <= 10) { assert.equal(countAnswers(clues), 1, `${p.id}: 답이 하나가 아니다`); cross++; }
+}
+for (const a of ALBUMS) assert(a.ids.length === 9 && a.ids.every(id => PUZZLES.some(p => p.id === id)));
+console.log(`✓ 퍼즐 ${PUZZLES.length}개 (10×10 이하 ${cross}개는 답의 수도 직접 셈)`);
+
+const d = new Date(2026, 11, 1);
+let days = 0, slow = 0;
+for (; days < 1100; days++, d.setDate(d.getDate() + 1)) {
+  const key = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(v => String(v).padStart(2, '0')).join('-');
+  const t = performance.now(), p = E.daily(key);
+  slow = Math.max(slow, performance.now() - t);
+  check(p);
+  assert.deepEqual(E.daily(key).rows, p.rows);
+}
+console.log(`✓ 매일 퍼즐 ${days}일치 (만드는 데 최대 ${slow.toFixed(0)}ms)`);
