@@ -59,6 +59,32 @@ for (let t = 0; t < 3000; t++) {
   }
   assert.deepEqual(E.solveLine(clue, cells), want);
 }
+// 끝난 숫자 가려내기: 가능한 배치를 모두 늘어놓고, 덩어리를 맡는 숫자가 하나뿐인지 직접 세어 비교
+for (let t = 0; t < 3000; t++) {
+  const n = 2 + t % 8, k = 1 + t % 2;
+  const goal = Array.from({ length: n }, () => Math.random() < 0.4 ? 0 : 1 + Math.floor(Math.random() * k)), clue = E.clueOf(goal);
+  const line = goal.map(v => Math.random() < 0.4 ? 0 : Math.random() < 0.05 ? 1 : v || -1);
+  const owners = line.map(() => new Set());
+  for (let c = 0; c < (k + 1) ** n; c++) {
+    const l = Array.from({ length: n }, (_, i) => Math.floor(c / (k + 1) ** i) % (k + 1));
+    if (!l.every((v, i) => !line[i] || v === Math.max(line[i], 0)) || !E.sameClue(E.clueOf(l), clue)) continue;
+    let j = -1;
+    l.forEach((v, i) => { if (v && v !== l[i - 1]) j++; if (v) owners[i].add(j); });
+  }
+  const want = clue.map(() => false);
+  line.forEach((v, i) => {
+    if (v <= 0 || line[i - 1] === v) return;
+    let e = i;
+    while (line[e] === v) e++;
+    const [j] = owners[i];
+    if (owners[i].size === 1 && clue[j].n === e - i) want[j] = true;
+  });
+  assert.deepEqual(E.doneClues(clue, line), want);
+}
+const ones = (...ns) => ns.map(n => ({ n, c: 1 })), put = (len, ...runs) => Array.from({ length: len }, (_, i) => runs.some(([a, b]) => i >= a && i < b) ? 1 : 0);
+assert.deepEqual(E.doneClues(ones(11, 4), put(20, [2, 13])), [true, false]);
+assert.deepEqual(E.doneClues(ones(11, 4), put(20, [2, 14])), [false, false]); // 12칸을 칠했으면 끝난 것이 아니다
+assert.deepEqual(E.doneClues(ones(2, 2), put(10, [4, 6])), [false, false]); // 어느 2인지 아직 모른다
 assert.equal(E.solveLine([{ n: 3, c: 1 }], [1, 3, 3]), null);
 // 답이 둘인 판을 걸러 내는지
 const two = { rows: [[{ n: 1, c: 1 }], [{ n: 1, c: 1 }]], cols: [[{ n: 1, c: 1 }], [{ n: 1, c: 1 }]] };

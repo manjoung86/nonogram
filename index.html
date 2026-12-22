@@ -293,7 +293,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { save.ta
 // ── 풀기 화면 ─────────────────────────────
 const cv = $('board'), mini = $('mini');
 let P = null; // 지금 푸는 퍼즐
-let W, H, clues, inks, board, past, tool, okRow, okCol, solved;
+let W, H, clues, inks, board, past, tool, okRow, okCol, doneRow, doneCol, solved;
 let view = { s: 30, ox: 0, oy: 0 }; // 칸 크기와 밀린 거리
 let box = null; // 화면에서 판이 놓인 자리
 let stroke = null, touch = null, anim = 0;
@@ -511,7 +511,8 @@ function drawClues(g, X, Y) {
   const s = view.s, { x: bx, y: by, vw, vh, gw, gh, f } = box, lh = lineH(f);
   g.font = `600 ${f}px ui-rounded, -apple-system, sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  const put = (k, cx, cy) => {
+  const put = (k, cx, cy, done) => {
+    g.globalAlpha = done ? 0.25 : 1;
     if (P.kind === 'color') {
       const w = numW(k, f) - 1.5, h = f * 1.3;
       g.fillStyle = inks[k.c - 1];
@@ -523,16 +524,14 @@ function drawClues(g, X, Y) {
   g.save();
   g.beginPath(); g.rect(bx - gw, by, gw, vh); g.clip();
   clues.rows.forEach((c, y) => {
-    g.globalAlpha = okRow[y] ? 0.25 : 1;
     let x = bx - 5;
-    for (let i = c.length - 1; i >= 0; i--) { const w = numW(c[i], f); put(c[i], x - w / 2, Y(y) + s / 2); x -= w; }
+    for (let i = c.length - 1; i >= 0; i--) { const w = numW(c[i], f); put(c[i], x - w / 2, Y(y) + s / 2, doneRow[y][i]); x -= w; }
   });
   g.restore();
   g.save();
   g.beginPath(); g.rect(bx, by - gh, vw, gh); g.clip();
   clues.cols.forEach((c, x) => {
-    g.globalAlpha = okCol[x] ? 0.25 : 1;
-    c.forEach((k, i) => put(k, X(x) + s / 2, by - 4 - (c.length - 1 - i) * lh - lh / 2));
+    c.forEach((k, i) => put(k, X(x) + s / 2, by - 4 - (c.length - 1 - i) * lh - lh / 2, doneCol[x][i]));
   });
   g.restore();
 }
@@ -608,10 +607,13 @@ function celebrate(lastCell) {
 
 // ── 칠하기 ───────────────────────────────
 function judge() {
-  const on = l => l.map(v => v > 0 ? v : 0);
-  const row = y => on(board.slice(y * W, y * W + W)), col = x => on(Array.from({ length: H }, (_, y) => board[y * W + x]));
-  okRow = clues.rows.map((c, y) => Engine.sameClue(c, Engine.clueOf(row(y))));
-  okCol = clues.cols.map((c, x) => Engine.sameClue(c, Engine.clueOf(col(x))));
+  const row = y => board.slice(y * W, y * W + W), col = x => Array.from({ length: H }, (_, y) => board[y * W + x]);
+  const whole = (c, l) => Engine.sameClue(c, Engine.clueOf(l.map(v => v > 0 ? v : 0)));
+  okRow = clues.rows.map((c, y) => whole(c, row(y)));
+  okCol = clues.cols.map((c, x) => whole(c, col(x)));
+  // 숫자 하나하나가 끝났는지. 줄이 다 맞으면 모두 끝난 것이다
+  doneRow = clues.rows.map((c, y) => okRow[y] ? c.map(() => true) : Engine.doneClues(c, row(y)));
+  doneCol = clues.cols.map((c, x) => okCol[x] ? c.map(() => true) : Engine.doneClues(c, col(x)));
 }
 function commit(next, lastCell = 0) {
   if (pack(next) === pack(board)) { paint(); return; }

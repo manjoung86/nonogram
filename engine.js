@@ -30,7 +30,8 @@ const Engine = (() => {
 
   // 줄 풀이: cells는 칸마다 가능한 값의 비트 묶음(비트 0 = 빈칸, 비트 c = 색 c)
   // 숫자에 맞는 모든 배치를 겹쳐 남는 가능성을 돌려준다. 모순이면 null
-  function solveLine(clue, cells) {
+  // each를 주면 가능한 자리(묶음 번호, 시작 칸)를 하나씩 알려 준다
+  function solveLine(clue, cells, each) {
     const N = cells.length, K = clue.length;
     const blank = i => cells[i] & 1;
     const fits = (j, s) => {
@@ -59,9 +60,26 @@ const Engine = (() => {
     for (let i = 0; i < N; i++) if (blank(i))
       for (let j = 0; j <= K; j++) if (pre[i][j] && suf[i + 1][j]) { out[i] |= 1; break; }
     for (let j = 0; j < K; j++) for (let s = 0; s + clue[j].n <= N; s++)
-      if (fits(j, s) && left(j, s) && right(j, s + clue[j].n))
+      if (fits(j, s) && left(j, s) && right(j, s + clue[j].n)) {
         for (let i = s; i < s + clue[j].n; i++) out[i] |= 1 << clue[j].c;
+        if (each) each(j, s);
+      }
     return out;
+  }
+
+  // 푸는 중인 한 줄(0 빈칸, -1 X, 1 이상 색)에서 다 칠한 숫자를 가려낸다. 정답은 보지 않는다
+  // 칠한 덩어리가 어느 숫자인지 하나로 정해지고 길이도 같을 때만 끝난 것으로 친다. 줄이 숫자와 어긋나면 모두 false
+  function doneClues(clue, line) {
+    const any = clue.reduce((m, k) => m | 1 << k.c, 1), owner = line.map(() => -1);
+    solveLine(clue, line.map(v => v > 0 ? 1 << v : v < 0 ? 1 : any), (j, s) => {
+      for (let i = s; i < s + clue[j].n; i++) if (line[i] > 0) owner[i] = owner[i] === -1 || owner[i] === j ? j : -2;
+    });
+    const done = clue.map(() => false);
+    for (let a = 0, b; a < line.length; a = b) {
+      for (b = a + 1; b < line.length && line[b] === line[a]; b++);
+      if (line[a] > 0 && owner[a] >= 0 && clue[owner[a]].n === b - a) done[owner[a]] = true;
+    }
+    return done;
   }
 
   // 줄 풀이만 되풀이한다. 끝까지 풀리면 찍기가 필요 없고 답도 하나뿐이다
@@ -151,6 +169,6 @@ const Engine = (() => {
     }
   }
 
-  return { goalOf, clueOf, cluesOf, sameClue, column, solveLine, solve, daily };
+  return { goalOf, clueOf, cluesOf, sameClue, column, solveLine, doneClues, solve, daily };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
