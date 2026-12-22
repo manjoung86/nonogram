@@ -1,13 +1,13 @@
 <!doctype html>
-<!-- 광고 없는 노노그램 '모눈'의 화면과 조작: 목록, 풀기, 완성 연출, 저장 -->
+<!-- 광고 없는 노노그램 '칸칸우표'의 화면과 조작: 목록, 풀기, 완성 연출, 저장 -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>모눈</title>
+<title>칸칸우표</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="모눈">
+<meta name="apple-mobile-web-app-title" content="칸칸우표">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#13242a">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -37,7 +37,7 @@
   #list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:env(safe-area-inset-top) 18px 32px;scrollbar-width:none;}
   #list::-webkit-scrollbar{display:none;}
   .head{display:flex;justify-content:space-between;align-items:flex-end;padding:26px 0 30px;}
-  .head svg{width:111px;height:50px;display:block;}
+  .head svg{width:173px;height:44px;display:block;}
   .head p{text-align:right;font-size:13px;color:var(--dim);line-height:1.3;}
   .head p b{display:block;font-size:24px;font-weight:700;color:var(--text);line-height:1.1;}
   .head p b small{font-size:15px;font-weight:600;color:var(--dim);}
@@ -316,9 +316,10 @@ function holes(g, x, y, piece, fill) {
 }
 const heading = (name, ids) => el('h2', '', name, el('small', 'num', `${ids.filter(id => save.solved[id]).length} / ${ids.length}`));
 
-const LOGO = `<svg viewBox="0 0 98 44" role="img" aria-label="모눈" fill="none" stroke="#f3f1e8" stroke-width="5.4">
-  <path d="M8.7 4.7h26.6v18.6H8.7zM22 23.3v16M1 40h42"/><path d="M66 2v11.3h24M55 22h42M76 22v9.5M66 29.5V40h24"/>
-  <path d="M18 10h8v8h-8z" fill="#ef5b3a" stroke="none"/></svg>`;
+const LOGO = `<svg viewBox="0 0 161 41" role="img" aria-label="칸칸우표" fill="none" stroke="#f3f1e8" stroke-width="4.8">
+  <path d="M2 4h17v18M2 13h17M27 1v26M27 13h8M9 28v10h22"/><path transform="translate(41)" d="M2 4h17v18M2 13h17M27 1v26M27 13h8M9 28v10h22"/>
+  <circle cx="102" cy="10.4" r="8"/><path transform="translate(84)" d="M0 25h36M18 25v16"/><path transform="translate(127)" d="M3 4h28M3 18h28M11 4v14M23 4v14M11 25v12M23 25v12M0 38h34"/>
+  <circle cx="102" cy="10.4" r="2.9" fill="#ef5b3a" stroke="none"/></svg>`;
 
 function home() {
   const list = $('list'), top = list.scrollTop;
