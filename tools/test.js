@@ -60,6 +60,7 @@ function checkStages(from, to) {
     const t = performance.now(), { puzzles, albums } = Stages.make(n);
     slow = Math.max(slow, performance.now() - t);
     assert.equal(puzzles.length, Stages.SIZE);
+    for (const tab in Stages.SIZES) assert.equal(puzzles.filter(p => (p.album ? 'album' : p.kind) === tab).length, Stages.SIZES[tab], `스테이지 ${n}: ${tab} 장수가 다르다`);
     assert.equal(new Set(puzzles.map(p => p.id)).size, Stages.SIZE, `스테이지 ${n}: id가 겹친다`);
     assert.equal(new Set(puzzles.filter(p => !p.album).map(p => p.rows.join())).size, 24, `스테이지 ${n}: 같은 그림이 있다`);
     assert.deepEqual(albums[0].ids, puzzles.filter(p => p.album).map(p => p.id));

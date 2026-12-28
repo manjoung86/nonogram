@@ -640,7 +640,7 @@ const Stages = (() => {
   }
 
   const PLAN = [['bw', 15, 8], ['bw', 20, 8], ['color', 15, 8]]; // 종류, 크기, 장수
-  const SIZE = 33;
+  const SIZE = 33, SIZES = { bw: 16, color: 8, album: 9 }; // 한 스테이지의 장수, 탭마다의 장수
   const made = new Map();
   function make(n) { // n: 스테이지 번호(2부터)
     if (made.has(n)) return made.get(n);
@@ -660,6 +660,6 @@ const Stages = (() => {
     made.set(n, stage);
     return stage;
   }
-  return { make, clear, SIZE };
+  return { make, clear, SIZE, SIZES };
 })();
 if (typeof module !== 'undefined') module.exports = Stages;
