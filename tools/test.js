@@ -1,7 +1,9 @@
-// 전 퍼즐과 매일 퍼즐이 논리만으로 풀리고 답이 하나인지 검증한다. 사용법: node tools/test.js
+// 전 퍼즐과 매일 퍼즐이 논리만으로 풀리고 답이 하나인지 검증한다. 사용법: node tools/test.js [스테이지 시작] [끝]
+// 스테이지 범위를 주면 그 스테이지만 검증한다(여러 개를 동시에 돌릴 때)
 const assert = require('assert');
 const E = require('../engine.js');
 const { PUZZLES, ALBUMS } = require('../puzzles.js');
+const Stages = require('../stages.js');
 
 // 엔진의 풀이기를 쓰지 않는 별도 확인: 줄마다 가능한 배치를 모두 늘어놓고 위에서부터 끼워 답을 센다
 function countAnswers(clues, limit = 2) {
@@ -45,6 +47,32 @@ function check(p) {
   for (const ch of p.rows.join('')) assert(ch === '.' || p.pal[ch], `${p.id}: 색이 없는 글자 ${ch}`);
   return clues;
 }
+
+function colorCount(p) {
+  const n = Object.keys(p.pal).filter(c => !p.off.includes(c)).length;
+  assert(n >= (p.album ? 1 : 2) && n <= 6, `${p.id}: 색 ${n}가지`);
+}
+
+// 스테이지 2부터: 장수와 번호, 풀이, 큰 그림 조각의 답이 하나인지 확인
+function checkStages(from, to) {
+  let slow = 0, answers = 0;
+  for (let n = from; n <= to; n++) {
+    const t = performance.now(), { puzzles, albums } = Stages.make(n);
+    slow = Math.max(slow, performance.now() - t);
+    assert.equal(puzzles.length, Stages.SIZE);
+    assert.equal(new Set(puzzles.map(p => p.id)).size, Stages.SIZE, `스테이지 ${n}: id가 겹친다`);
+    assert.equal(new Set(puzzles.filter(p => !p.album).map(p => p.rows.join())).size, 24, `스테이지 ${n}: 같은 그림이 있다`);
+    assert.deepEqual(albums[0].ids, puzzles.filter(p => p.album).map(p => p.id));
+    for (const p of puzzles) {
+      assert(p.id.startsWith(`s${n}-`));
+      const clues = check(p);
+      if (p.kind === 'color') { colorCount(p); assert(Stages.clear(p), `${p.id}: 비슷한 색이 있다`); }
+      if (p.album) { assert.equal(countAnswers(clues), 1, `${p.id}: 답이 하나가 아니다`); answers++; }
+    }
+  }
+  console.log(`✓ 스테이지 ${from}~${to} (${(to - from + 1) * Stages.SIZE}개, 큰 그림 조각 ${answers}개는 답의 수도 직접 셈, 만드는 데 최대 ${slow.toFixed(0)}ms)`);
+}
+if (process.argv[2]) { checkStages(+process.argv[2], +process.argv[3]); process.exit(); }
 
 // 줄 풀이기: 모든 배치를 겹친 결과와 같은지 무작위로 비교
 for (let t = 0; t < 3000; t++) {
@@ -96,10 +124,7 @@ assert.equal(new Set(PUZZLES.map(p => p.id)).size, PUZZLES.length, 'id가 겹친
 let cross = 0;
 for (const p of PUZZLES) {
   const clues = check(p);
-  if (p.kind === 'color') {
-    const n = Object.keys(p.pal).filter(c => !p.off.includes(c)).length;
-    assert(n >= 2 && n <= 6, `${p.id}: 색 ${n}가지`);
-  }
+  if (p.kind === 'color') colorCount(p);
   if (p.rows.length <= 10) { assert.equal(countAnswers(clues), 1, `${p.id}: 답이 하나가 아니다`); cross++; }
 }
 for (const a of ALBUMS) assert(a.ids.length === 9 && a.ids.every(id => PUZZLES.some(p => p.id === id)));
@@ -115,3 +140,5 @@ for (; days < 1100; days++, d.setDate(d.getDate() + 1)) {
   assert.deepEqual(E.daily(key).rows, p.rows);
 }
 console.log(`✓ 매일 퍼즐 ${days}일치 (만드는 데 최대 ${slow.toFixed(0)}ms)`);
+
+checkStages(2, 12);

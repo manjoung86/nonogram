@@ -1,7 +1,8 @@
-// 퍼즐 그림을 한 장의 PNG로 뽑아 눈으로 확인한다. 사용법: node tools/sheet.js 출력.png [걸러낼 말]
+// 퍼즐 그림을 한 장의 PNG로 뽑아 눈으로 확인한다. 사용법: node tools/sheet.js 출력.png [걸러낼 말] [스테이지 번호]
 const png = require('./png.js');
-const { PUZZLES, ALBUMS } = require('../puzzles.js');
-const [, , file, want = ''] = process.argv;
+const [, , file, want = '', stage = 1] = process.argv;
+const made = +stage > 1 && require('../stages.js').make(+stage);
+const { PUZZLES, ALBUMS } = made ? { PUZZLES: made.puzzles, ALBUMS: made.albums } : require('../puzzles.js');
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const join = a => { const ps = a.ids.map(id => PUZZLES.find(p => p.id === id));
   return { ...a, pal: Object.assign({}, ...ps.map(p => p.pal)), off: ps.map(p => p.off).join(''), rows: [0, 1, 2].flatMap(j => ps[j * 3].rows.map((_, y) => [0, 1, 2].map(i => ps[j * 3 + i].rows[y]).join(''))) }; };

@@ -169,6 +169,6 @@ const Engine = (() => {
     }
   }
 
-  return { goalOf, clueOf, cluesOf, sameClue, column, solveLine, doneClues, solve, daily };
+  return { goalOf, clueOf, cluesOf, sameClue, column, solveLine, doneClues, solve, daily, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
