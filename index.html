@@ -53,6 +53,15 @@
   .today .stamp{width:132px;flex:none;}
   .today b{font-size:26px;line-height:1.2;margin-bottom:6px;}
   .today span{display:block;color:var(--dim);font-size:15px;line-height:1.5;}
+  .stage{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:12px;margin-bottom:30px;}
+  .stage button{width:48px;height:48px;border-radius:14px;background:var(--raised);display:grid;place-items:center;}
+  .stage button svg{width:22px;height:22px;}
+  .stage button:disabled{color:#54707a;}
+  .stage button.go{background:var(--post);color:#1b0d08;}
+  .stage p{display:flex;justify-content:space-between;align-items:baseline;font-size:19px;font-weight:700;letter-spacing:-.01em;margin-bottom:9px;}
+  .stage p small{font-size:14px;font-weight:600;color:var(--dim);}
+  .stage i{display:block;height:5px;border-radius:3px;background:var(--raised);overflow:hidden;}
+  .stage i::after{content:"";display:block;height:100%;width:var(--w);background:var(--post);border-radius:3px;}
   .group{margin-bottom:38px;}
   .group h2{display:flex;justify-content:space-between;align-items:baseline;font-size:21px;font-weight:700;letter-spacing:-.01em;margin-bottom:14px;}
   .group h2 small{font-size:14px;font-weight:600;color:var(--dim);}
@@ -159,6 +168,7 @@
 
 <script src="engine.js"></script>
 <script src="puzzles.js"></script>
+<script src="stages.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -178,28 +188,46 @@ const dateKey = back => {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(v => String(v).padStart(2, '0')).join('-');
 };
 const find = id => {
-  if (!byId.has(id) && id.startsWith('d-')) byId.set(id, Engine.daily(id.slice(2)));
+  if (!byId.has(id)) {
+    if (id.startsWith('d-')) byId.set(id, Engine.daily(id.slice(2)));
+    else if (/^s\d+-/.test(id)) for (const p of Stages.make(stageOf({ id })).puzzles) byId.set(p.id, p);
+  }
   return byId.get(id);
 };
-const singles = kind => {
+const singles = (list, kind) => {
   const out = [];
   for (const n of [5, 10, 15, 20]) {
-    const ids = PUZZLES.filter(p => !p.album && p.kind === kind && p.rows.length === n).map(p => p.id);
+    const ids = list.filter(p => !p.album && p.kind === kind && p.rows.length === n).map(p => p.id);
     if (ids.length) out.push({ tab: kind, name: `${n}×${n}`, ids });
   }
   return out;
 };
-const GROUPS = [...singles('bw'), ...singles('color'), ...ALBUMS.map(a => ({ tab: 'album', name: a.name, ids: a.ids }))];
+// 스테이지: 1은 puzzles.js, 2부터는 stages.js가 만든다. 한 스테이지를 다 풀면 다음 스테이지가 열린다
+const stageOf = p => +(/^s(\d+)-/.exec(p.id) || [0, 1])[1];
+const groupCache = new Map();
+function groupsOf(n) {
+  if (!groupCache.has(n)) {
+    const { puzzles, albums } = n === 1 ? { puzzles: PUZZLES, albums: ALBUMS } : Stages.make(n);
+    groupCache.set(n, [...singles(puzzles, 'bw'), ...singles(puzzles, 'color'), ...albums.map(a => ({ tab: 'album', name: a.name, ids: a.ids }))]);
+  }
+  return groupCache.get(n);
+}
+const stageSize = n => n === 1 ? PUZZLES.length : Stages.SIZE;
+const stageGot = n => n === 1 ? PUZZLES.filter(p => save.solved[p.id]).length : Object.keys(save.solved).filter(id => id.startsWith(`s${n}-`)).length;
+const stageDone = n => stageGot(n) >= stageSize(n);
+function topStage() { let n = 1; while (stageDone(n)) n++; return n; }
+save.stage = Math.min(save.stage || Infinity, topStage()); // 처음에는 열려 있는 마지막 스테이지를 보여 준다
 const week = () => ({ tab: 'daily', name: '매일', ids: [0, 1, 2, 3, 4, 5, 6].map(b => 'd-' + dateKey(b)) });
-const groupOf = p => isDaily(p) ? week() : GROUPS.find(g => g.ids.includes(p.id));
+const groupOf = p => isDaily(p) ? week() : groupsOf(stageOf(p)).find(g => g.ids.includes(p.id));
 const titleOf = p => isDaily(p) ? p.name : `${groupOf(p).name} · ${groupOf(p).ids.indexOf(p.id) + 1}`;
 const sizeOf = p => `${p.rows[0].length}×${p.rows.length}${p.kind === 'color' ? ' 색' : ''}`;
 const inksOf = p => p.kind === 'color' ? Object.keys(p.pal).filter(c => !p.off.includes(c)).map(c => p.pal[c]) : [INK];
 
-// 같은 묶음에서 다음 안 푼 퍼즐, 묶음을 다 풀었으면 같은 탭의 다음 묶음에서 찾는다
+// 같은 묶음에서 다음 안 푼 퍼즐, 없으면 같은 탭의 다른 묶음, 그래도 없으면 같은 스테이지의 다른 탭에서 찾는다
 function nextOf(p) {
   const g = groupOf(p), at = g.ids.indexOf(p.id);
-  const others = GROUPS.filter(o => o.tab === g.tab && o.name !== g.name);
+  const rest = isDaily(p) ? [] : groupsOf(stageOf(p)).filter(o => o.name !== g.name || o.tab !== g.tab);
+  const others = [...rest.filter(o => o.tab === g.tab), ...rest.filter(o => o.tab !== g.tab)];
   return [...g.ids.slice(at + 1), ...g.ids.slice(0, Math.max(at, 0)), ...others.flatMap(o => o.ids)].find(id => !save.solved[id]);
 }
 
@@ -321,14 +349,36 @@ const LOGO = `<svg viewBox="0 0 161 41" role="img" aria-label="칸칸우표" fil
   <circle cx="102" cy="10.4" r="8"/><path transform="translate(84)" d="M0 25h36M18 25v16"/><path transform="translate(127)" d="M3 4h28M3 18h28M11 4v14M23 4v14M11 25v12M23 25v12M0 38h34"/>
   <circle cx="102" cy="10.4" r="2.9" fill="#ef5b3a" stroke="none"/></svg>`;
 
+// 스테이지를 오가는 줄. 다 풀기 전에는 다음 스테이지가 잠겨 있다
+function stageBar(n) {
+  const got = stageGot(n), size = stageSize(n), locked = !stageDone(n);
+  const go = (to, label, icon) => {
+    const b = el('button');
+    b.innerHTML = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>`;
+    b.setAttribute('aria-label', label);
+    b.onclick = () => toStage(to);
+    return b;
+  };
+  const prev = go(n - 1, '이전 스테이지', '<path d="M14 4 7 11l7 7"/>');
+  const next = go(n + 1, locked ? '다음 스테이지 잠김' : '다음 스테이지', locked ? '<path d="M5 10h12v8H5zM7.5 10V7a3.5 3.5 0 0 1 7 0v3"/>' : '<path d="m8 4 7 7-7 7"/>');
+  prev.disabled = n === 1;
+  next.disabled = locked;
+  next.classList.toggle('go', !locked);
+  const bar = el('i');
+  bar.style.setProperty('--w', `${got / size * 100}%`);
+  return el('div', 'stage', prev, el('div', '', el('p', '', `스테이지 ${n}`, el('small', 'num', `${got} / ${size}`)), bar), next);
+}
+const passTo = n => `스테이지 ${n}${/[036]$/.test(n) ? '으로' : '로'} 넘어가기`;
+function toStage(n) { save.stage = n; store(); $('list').scrollTop = 0; home(); }
+
 function home() {
   const list = $('list'), top = list.scrollTop;
-  const head = el('header', 'head'), got = PUZZLES.filter(p => save.solved[p.id]).length;
-  head.innerHTML = `${LOGO}<p>모은 그림<b class="num">${got} <small>/ ${PUZZLES.length}</small></b></p>`;
+  const head = el('header', 'head'), got = Object.keys(save.solved).filter(id => !id.startsWith('d-')).length;
+  head.innerHTML = `${LOGO}<p>모은 그림<b class="num">${got}</b></p>`;
   list.replaceChildren(head);
   const last = save.last && save.boards[save.last] && find(save.last);
   if (last) {
-    const b = el('button', 'resume', face(last), el('div', '', el('b', '', '이어서 풀기'), el('span', 'num', titleOf(last))));
+    const b = el('button', 'resume', face(last), el('div', '', el('b', '', '이어서 풀기'), el('span', 'num', (stageOf(last) > 1 ? `스테이지 ${stageOf(last)} · ` : '') + titleOf(last))));
     b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#ef5b3a"/><path d="M16.5 12.5v15l12-7.5z" fill="#1b0d08" stroke="#1b0d08" stroke-width="2" stroke-linejoin="round"/></svg>');
     b.onclick = () => open(last.id);
     list.append(b);
@@ -340,13 +390,25 @@ function home() {
     b.onclick = () => open(now.id);
     const cells = el('div', 'cells', ...ids.slice(1).map(id => tile(id, String(+id.slice(-2)), '일월화수목금토'[new Date(id.slice(2) + 'T12:00').getDay()] + '요일')));
     list.append(b, el('section', 'group', heading('지난 엿새', ids.slice(1)), cells));
-  } else for (const g of GROUPS.filter(o => o.tab === save.tab)) {
+    return mark(top);
+  }
+  list.append(stageBar(save.stage));
+  if (stageDone(save.stage)) {
+    const b = el('button', 'resume', el('div', '', el('b', '', passTo(save.stage + 1)), el('span', '', `스테이지 ${save.stage}의 그림을 다 모았습니다`)));
+    b.style.padding = '18px 20px';
+    b.onclick = () => toStage(save.stage + 1);
+    list.append(b);
+  }
+  for (const g of groupsOf(save.stage).filter(o => o.tab === save.tab)) {
     const album = g.tab === 'album';
     const box = album ? sheet(g.ids) : el('div', 'cells', ...g.ids.map((id, i) => tile(id, String(i + 1), save.solved[id] && find(id).name)));
     list.append(el('section', 'group', heading(g.name, g.ids), box));
   }
+  mark(top);
+}
+function mark(top) {
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === save.tab));
-  list.scrollTop = top;
+  $('list').scrollTop = top;
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { save.tab = b.dataset.tab; store(); $('list').scrollTop = 0; home(); });
 
@@ -378,6 +440,11 @@ function open(id) {
   past = [];
   solved = !!save.solved[id] && !save.boards[id];
   board = parse(save.boards[id] || '0'.repeat(W * H));
+  if (!isDaily(P)) { // 목록으로 돌아가면 이 퍼즐이 있는 자리가 보이게 한다
+    save.stage = stageOf(P);
+    if (save.tab !== 'daily') save.tab = groupOf(P).tab;
+    store();
+  }
   $('home').hidden = true;
   $('play').hidden = false;
   $('title').textContent = titleOf(P);
@@ -441,9 +508,14 @@ function showTools() {
   }
 }
 function showDone() {
-  const next = nextOf(P), again = el('button', 'again', '다시'), go = el('button', 'next', next ? '다음 퍼즐' : '목록으로');
+  const next = nextOf(P), up = !next && !isDaily(P) && stageDone(stageOf(P)) && stageOf(P) + 1;
+  const again = el('button', 'again', '다시'), go = el('button', 'next', next ? '다음 퍼즐' : up ? passTo(up) : '목록으로');
   again.onclick = () => { save.boards[P.id] = '0'.repeat(W * H); open(P.id); };
-  go.onclick = () => next ? open(next) : leave();
+  go.onclick = () => {
+    if (next) { open(next); return; }
+    if (up) { save.stage = up; save.tab = 'bw'; $('list').scrollTop = 0; store(); }
+    leave();
+  };
   $('done').replaceChildren(again, go);
   cv.setAttribute('aria-label', `${P.name} 완성`);
   $('done').hidden = false;
