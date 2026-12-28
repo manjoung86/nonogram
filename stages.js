@@ -623,9 +623,10 @@ const Stages = (() => {
     }
     return null;
   }
-  function scene(id, first, rand) {
+  function scene(id, first, rand, skip = []) { // skip: 같은 스테이지에서 이미 쓴 풍경
+    const order = SCENES.map((_, i) => SCENES[(first + i) % SCENES.length]).filter(s => !skip.includes(s[0]));
     for (let tries = 0; ; tries++) {
-      const [name, draw] = SCENES[(first + Math.floor(tries / 60)) % SCENES.length]; // 60번 그려도 안 되면 다음 풍경으로
+      const [name, draw] = order[Math.floor(tries / 60) % order.length]; // 60번 그려도 안 되면 다음 풍경으로
       const d = paper(30), R = dice(rand), { bg, ...pal } = draw(d, R), flip = R.yes(0.5), rows = d.g.map(r => (flip ? r.slice().reverse() : r).join('')), out = [];
       for (let k = 0; k < 9; k++) {
         const at = k % 3 * 10, piece = rows.slice(Math.floor(k / 3) * 10, Math.floor(k / 3) * 10 + 10).map(r => r.slice(at, at + 10));
@@ -640,7 +641,7 @@ const Stages = (() => {
   }
 
   const PLAN = [['bw', 15, 8], ['bw', 20, 8], ['color', 15, 8]]; // 종류, 크기, 장수
-  const SIZE = 33, SIZES = { bw: 16, color: 8, album: 9 }; // 한 스테이지의 장수, 탭마다의 장수
+  const SIZE = 51, SIZES = { bw: 16, color: 8, album: 27 }; // 한 스테이지의 장수, 탭마다의 장수
   const made = new Map();
   function make(n) { // n: 스테이지 번호(2부터)
     if (made.has(n)) return made.get(n);
@@ -655,8 +656,15 @@ const Stages = (() => {
       set.sort((a, b) => a.rounds - b.rounds); // 쉬운 것부터
       set.forEach((p, i) => { p.id = `s${n}-${kind[0]}${size}-${i + 1}`; puzzles.push(p); });
     }
-    const id = `s${n}-big`, pieces = scene(id, n - 2, rand);
-    const stage = { puzzles: [...puzzles, ...pieces], albums: [{ id, name: pieces[0].name, kind: 'color', bg: pieces[0].bg, ids: pieces.map(p => p.id) }] };
+    // 큰 그림 세 판. 첫 판은 한 판뿐일 때 나온 그림 그대로여야 하므로 둘째, 셋째 판은 난수를 따로 쓴다
+    const albums = [];
+    for (const k of [1, 2, 3]) {
+      const id = `s${n}-big${k > 1 ? k : ''}`;
+      const pieces = scene(id, n - 2 + (k - 1) * 3, k > 1 ? E.rng(`kankan-${id}`) : rand, albums.map(a => a.name));
+      puzzles.push(...pieces);
+      albums.push({ id, name: pieces[0].name, kind: 'color', bg: pieces[0].bg, ids: pieces.map(p => p.id) });
+    }
+    const stage = { puzzles, albums };
     made.set(n, stage);
     return stage;
   }
